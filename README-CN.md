@@ -21,6 +21,7 @@
 | 只改 suffix 是否保留大部分 cache？ | 是，复测约 90% | `cache_suffix_recheck` 摘要 |
 | 改 prompt prefix 是否破坏 cache？ | 是，降到约 5% | `affinity_prefix_change` 摘要 |
 | PAYGO 400k TPM 是否能跑 64 并发 smoke？ | 可以，64/64 成功 | `data/loadtest_summary.json` |
+| 公共 HF prompts 能否抓 TTFT 和 tokens/sec？ | 可以，通过 streaming `perf_metrics` | `data/hf_ultrachat_streaming_summary.json` |
 | 这是不是 custom full-weight model benchmark？ | 不是 | 这里只测 catalog baseline |
 
 **核心结果：** catalog deployment 提升到 **400k TPM** 后，warm-cache 64 并发 smoke test 全部 HTTP 200，token cache rate 约 **89.17%**，没有 rate-limit failure。
@@ -107,6 +108,8 @@ Catalog 线是 control baseline。它只验证 Fireworks runtime cache 行为，
 
 实验只隔离 prompt-cache 行为，不把 custom-model inference 或 PTU capacity 混进来。
 
+原始 field replay prompts 没有提供。为了避免只围绕手写 internal prompt 测试，streaming TTFT 测试使用 Hugging Face `HuggingFaceH4/ultrachat_200k` `test_sft` split 中抽样的 **64 条公开用户 prompt**，并使用透明的长度过滤规则。
+
 ### Prompt Cache Mechanics
 
 Fireworks 公开 runtime 文档**没有**给出 GLM-5.1 专属的 prompt cache 最小 token 触发阈值。它描述的是 prefix-based 机制，而不是 threshold-based 机制：
@@ -145,6 +148,20 @@ flowchart LR
   E --> F[Cache ratio + latency summary]
 ```
 
+### HF UltraChat Streaming TTFT Test
+
+第二条 benchmark 使用 Hugging Face 公开 prompts 和 streaming response。TTFT 来自 Fireworks `perf_metrics["server-time-to-first-token"]`，输出速度使用 `completion_tokens / generation-duration` 计算。
+
+| 字段 | 值 |
+|---|---|
+| Dataset | `HuggingFaceH4/ultrachat_200k` |
+| Split | `test_sft` |
+| License | MIT |
+| Prompt selection | 前 64 条唯一 first-user prompts，长度 80-700 chars |
+| Repo 是否保存 prompt 全文 | 不保存；metadata 只保留 prompt ID、SHA-256 hash 和长度 |
+| Concurrency | 64 |
+| Max output tokens | 96 |
+
 ---
 
 ## Results
@@ -178,6 +195,15 @@ flowchart LR
 | Warm Round 2 | 64/64 | 0 | 89.17% | 3.8579s | 4.5928s | 774.03 | 12.09 |
 
 > 结果：catalog PAYGO deployment 提升到 400k TPM 后，64 并发 smoke traffic 没有 rate-limit failure。Warm cache 后，cache ratio、response latency 和 completion throughput 都有改善。
+
+### HF UltraChat Streaming TTFT + Tokens/sec
+
+| Round | Success | Cache Ratio | TTFT P50 | TTFT P90 | TTFT P95 | Output tok/s P50 | Output tok/s P90 | Wall TPS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Cold | 64/64 | 14.84% | 1.014s | 2.4134s | 3.2813s | 42.858 | 56.8619 | 873.41 |
+| Warm | 64/64 | 44.07% | 1.417s | 1.5725s | 3.3578s | 44.715 | 60.9962 | 1018.59 |
+
+> 结果：使用多样化公开 prompts 时，cache ratio 明显低于 synthetic stable-prefix matrix，这是预期现象：每条 user prompt 都不同，只有共享 system prompt 和固定格式可复用。Warm round 仍然提高了 cache ratio 和整体输出吞吐。
 
 ---
 
@@ -257,6 +283,21 @@ python scripts/loadtest_fireworks.py \
 
 如果 deployment capacity 较小，先从低并发开始。
 
+### Streaming TTFT With Hugging Face Prompts
+
+```bash
+python scripts/streaming_ttft_loadtest.py \
+  --endpoint "$FIREWORKS_AZURE_ENDPOINT" \
+  --deployment "$FIREWORKS_DEPLOYMENT" \
+  --prompt-count 64 \
+  --concurrency 64 \
+  --sessions 16 \
+  --max-tokens 96 \
+  --output-dir data/my-hf-streaming-run
+```
+
+脚本会写出 per-request JSONL 和每轮 summary。TTFT 来自 streaming `perf_metrics` 的 server-side 指标，不是客户端首个渲染字符。
+
 ---
 
 ## Data Files
@@ -265,6 +306,8 @@ python scripts/loadtest_fireworks.py \
 |---|---|
 | `data/cache_probe_results.json` | 脱敏后的 cache probe matrix 和边界结果 |
 | `data/loadtest_summary.json` | 脱敏后的 64 并发 summary 结果 |
+| `data/hf_ultrachat_streaming_summary.json` | 基于公开 HF prompts 的 streaming TTFT 和 output tokens/sec 脱敏结果 |
+| `data/hf_ultrachat_prompt_sample_metadata.json` | HF prompt 来源 metadata、prompt ID、hash 和长度；不复制 prompt 全文 |
 | `data/custom_paygo_boundary.json` | custom full-weight PAYGO deployment 返回 Provisioned-only 错误的脱敏证据 |
 
 原始 endpoint 名称、subscription ID、resource group、request ID 和 credentials 已有意排除。
@@ -276,6 +319,7 @@ python scripts/loadtest_fireworks.py \
 - 本测试使用 catalog `FW-GLM-5.1`，不是客户 merged full-weight custom model。
 - latency 是 end-to-end non-streaming response latency，不是 server-side TTFT。
 - prompt 是合成 prompt，但结构来自真实调查问题。
+- HF streaming prompt set 来自公开数据集，比 synthetic cache prompts 更公平，但仍不是客户真实流量 replay。
 - PAYGO quota 在原始测试中被手动提升到订阅限额内；小 capacity deployment 会更早碰到 rate limit。
 - Custom full-weight model 行为必须在 Provisioned/PTU 上验证。
 

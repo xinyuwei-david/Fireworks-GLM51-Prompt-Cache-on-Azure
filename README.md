@@ -21,6 +21,7 @@ This repo captures a controlled cache and concurrency smoke test on **catalog FW
 | Does changing only the suffix preserve most cache benefit? | Yes, about 90% in recheck | `cache_suffix_recheck` summary |
 | Does changing the prompt prefix break cache? | Yes, down to about 5% | `affinity_prefix_change` summary |
 | Can PAYGO at 400k TPM run a 64-concurrency smoke test? | Yes, 64/64 succeeded | `data/loadtest_summary.json` |
+| Can public HF prompts capture TTFT and tokens/sec? | Yes, via streaming `perf_metrics` | `data/hf_ultrachat_streaming_summary.json` |
 | Is this a custom full-weight model benchmark? | No | Catalog baseline only |
 
 **High-signal result:** after raising the catalog deployment to **400k TPM**, the warm-cache 64-concurrency smoke test completed with 64/64 HTTP 200, about **89.17% token cache rate**, and no rate-limit failures.
@@ -107,6 +108,8 @@ The catalog track is a control baseline. It tests Fireworks runtime cache behavi
 
 The probes isolate prompt-cache behavior instead of mixing it with custom-model inference or PTU capacity.
 
+The original field replay prompts were not available. To avoid overfitting to a hand-written internal prompt, the streaming TTFT test uses **64 public user prompts** sampled from the Hugging Face `HuggingFaceH4/ultrachat_200k` `test_sft` split under a transparent length filter.
+
 ### Prompt Cache Mechanics
 
 Fireworks public runtime documentation does **not** publish a GLM-5.1-specific minimum token threshold for prompt-cache activation. The documented mechanism is prefix-based rather than threshold-based:
@@ -145,6 +148,20 @@ flowchart LR
   E --> F[Cache ratio + latency summary]
 ```
 
+### HF UltraChat Streaming TTFT Test
+
+The second benchmark path uses public Hugging Face prompts and streaming responses. It reads server-side TTFT from Fireworks `perf_metrics["server-time-to-first-token"]` and output speed from `completion_tokens / generation-duration`.
+
+| Field | Value |
+|---|---|
+| Dataset | `HuggingFaceH4/ultrachat_200k` |
+| Split | `test_sft` |
+| License | MIT |
+| Prompt selection | first 64 unique first-user prompts with 80-700 characters |
+| Prompt text in repo? | No; metadata contains prompt IDs, SHA-256 hashes, and lengths |
+| Concurrency | 64 |
+| Max output tokens | 96 |
+
 ---
 
 ## Results
@@ -178,6 +195,15 @@ The chart summarizes the 64-concurrency smoke test before and after cache warm-u
 | Warm Round 2 | 64/64 | 0 | 89.17% | 3.8579s | 4.5928s | 774.03 | 12.09 |
 
 > Result: once the catalog PAYGO deployment was raised to 400k TPM, 64-concurrency smoke traffic completed without rate-limit failures. Warm cache improved cache ratio, response latency, and completion throughput.
+
+### HF UltraChat Streaming TTFT + Tokens/sec
+
+| Round | Success | Cache Ratio | TTFT P50 | TTFT P90 | TTFT P95 | Output tok/s P50 | Output tok/s P90 | Wall TPS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Cold | 64/64 | 14.84% | 1.014s | 2.4134s | 3.2813s | 42.858 | 56.8619 | 873.41 |
+| Warm | 64/64 | 44.07% | 1.417s | 1.5725s | 3.3578s | 44.715 | 60.9962 | 1018.59 |
+
+> Result: with diverse public prompts, cache ratio is naturally lower than the synthetic stable-prefix matrix. This is expected: each user prompt is different, so only the shared system prompt and repeated formatting can be reused. The warm round still improved cache ratio and wall throughput.
 
 ---
 
@@ -257,6 +283,21 @@ python scripts/loadtest_fireworks.py \
 
 Use lower concurrency first if your deployment capacity is small.
 
+### Streaming TTFT With Hugging Face Prompts
+
+```bash
+python scripts/streaming_ttft_loadtest.py \
+  --endpoint "$FIREWORKS_AZURE_ENDPOINT" \
+  --deployment "$FIREWORKS_DEPLOYMENT" \
+  --prompt-count 64 \
+  --concurrency 64 \
+  --sessions 16 \
+  --max-tokens 96 \
+  --output-dir data/my-hf-streaming-run
+```
+
+The script writes per-request JSONL plus round summaries. It records server-side TTFT from streaming `perf_metrics`, not client-side first rendered text.
+
 ---
 
 ## Data Files
@@ -265,6 +306,8 @@ Use lower concurrency first if your deployment capacity is small.
 |---|---|
 | `data/cache_probe_results.json` | Sanitized cache probe matrix and boundary results |
 | `data/loadtest_summary.json` | Sanitized 64-concurrency summary results |
+| `data/hf_ultrachat_streaming_summary.json` | Sanitized streaming TTFT and output tokens/sec results from public HF prompts |
+| `data/hf_ultrachat_prompt_sample_metadata.json` | HF prompt source metadata, prompt IDs, hashes, and lengths without duplicating prompt text |
 | `data/custom_paygo_boundary.json` | Sanitized evidence that custom full-weight PAYGO deployment returns Provisioned-only error |
 
 Raw endpoint names, subscription IDs, resource groups, request IDs, and credentials are intentionally excluded.
@@ -276,6 +319,7 @@ Raw endpoint names, subscription IDs, resource groups, request IDs, and credenti
 - The included benchmark uses catalog `FW-GLM-5.1`, not a customer merged full-weight custom model.
 - The latency metric is end-to-end non-streaming response latency, not server-side TTFT.
 - The prompt is synthetic but structured from the actual investigation questions.
+- The HF streaming prompt set is public and fairer than the synthetic cache prompts, but it is still not a customer traffic replay.
 - The PAYGO quota was manually raised within the subscription quota. Smaller deployments will hit rate limits earlier.
 - Custom full-weight model behavior must be validated on Provisioned/PTU.
 

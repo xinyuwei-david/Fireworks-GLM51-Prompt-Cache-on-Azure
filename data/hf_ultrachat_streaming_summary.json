@@ -1,0 +1,98 @@
+{
+  "scope": "Streaming TTFT and tokens/sec smoke test using sampled Hugging Face UltraChat prompts",
+  "dataset": "HuggingFaceH4/ultrachat_200k",
+  "dataset_url": "https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k",
+  "split": "test_sft",
+  "license": "mit",
+  "prompt_selection": "first 64 unique first-user prompts with 80 <= character length <= 700",
+  "prompt_count": 64,
+  "prompt_chars": {
+    "min": 81,
+    "median": 450.0,
+    "max": 696
+  },
+  "model": "FW-GLM-5.1",
+  "deployment_type": "catalog PAYGO baseline",
+  "concurrency": 64,
+  "sessions": 16,
+  "max_tokens": 96,
+  "metrics_source": "streaming response perf_metrics and final usage",
+  "not_claimed": [
+    "customer prompt replay",
+    "customer custom full-weight model performance",
+    "server-side SLA"
+  ],
+  "rounds": [
+    {
+      "round": "cold",
+      "success": 64,
+      "errors": 0,
+      "http_counts": {
+        "200": 64
+      },
+      "wall_sec": 7.0345,
+      "tokens": {
+        "prompt": 6408,
+        "cached": 951,
+        "completion": 6144,
+        "total": 12552,
+        "cache_ratio": 0.1484
+      },
+      "server_ttft_sec": {
+        "avg": 1.3866,
+        "p50": 1.014,
+        "p90": 2.4134,
+        "p95": 3.2813,
+        "p99": 3.8921
+      },
+      "output_tokens_per_sec_generation": {
+        "avg": 47.5507,
+        "p50": 42.858,
+        "p10": 29.9133,
+        "p90": 56.8619
+      },
+      "throughput": {
+        "completion_tps_wall": 873.4097,
+        "requests_per_sec_wall": 9.098
+      }
+    },
+    {
+      "round": "warm",
+      "success": 64,
+      "errors": 0,
+      "http_counts": {
+        "200": 64
+      },
+      "wall_sec": 6.0319,
+      "tokens": {
+        "prompt": 6408,
+        "cached": 2824,
+        "completion": 6144,
+        "total": 12552,
+        "cache_ratio": 0.4407
+      },
+      "server_ttft_sec": {
+        "avg": 1.4099,
+        "p50": 1.417,
+        "p90": 1.5725,
+        "p95": 3.3578,
+        "p99": 3.5334
+      },
+      "output_tokens_per_sec_generation": {
+        "avg": 48.1096,
+        "p50": 44.715,
+        "p10": 36.6133,
+        "p90": 60.9962
+      },
+      "throughput": {
+        "completion_tps_wall": 1018.5909,
+        "requests_per_sec_wall": 10.6103
+      }
+    }
+  ],
+  "interpretation": {
+    "why_cache_ratio_is_lower_than_synthetic": "The 64 user prompts are different, so only the shared system prompt and any repeated formatting can be reused. This is a more realistic prompt-diversity case than the synthetic stable-prefix cache matrix.",
+    "warmup_effect": "cache ratio improved from 14.84% to 44.07% and wall throughput improved from 873.4 to 1018.6 output tokens/sec",
+    "ttft_observation": "server TTFT p90 improved from 2.4134s to 1.5725s; p95 stayed around 3.3s due to tail outliers"
+  }
+}
