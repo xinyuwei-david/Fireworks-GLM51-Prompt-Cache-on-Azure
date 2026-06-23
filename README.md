@@ -122,6 +122,12 @@ flowchart LR
 
 ## Results
 
+<div align="center">
+  <img src="images/cache-latency-summary.png" width="960" alt="FW-GLM-5.1 prompt cache and latency summary" />
+</div>
+
+The chart summarizes the 64-concurrency smoke test before and after cache warm-up.
+
 ### Cache Probe Results
 
 | Scenario | Prompt Tokens | Cached Tokens | Cache Ratio | Interpretation |
