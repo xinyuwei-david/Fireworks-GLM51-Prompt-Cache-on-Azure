@@ -1,0 +1,20 @@
+{
+  "scope": "Sanitized custom full-weight PAYGO deployment boundary evidence",
+  "model_format": "FireworksCustom",
+  "weight_type": "FullWeight",
+  "base_model": "FW-GLM-5.1",
+  "attempted_sku": "DataZoneStandard",
+  "attempted_capacity": 1,
+  "result": "InvalidRequest",
+  "error_message": "full weight model deployments is only supported with Provisioned SKU",
+  "azure_learn_doc": "https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/import-custom-models",
+  "azure_learn_doc_deployment_example_sku": "GlobalProvisionedManaged",
+  "azure_learn_doc_deployment_example_capacity": 80,
+  "interpretation": "Custom full-weight Fireworks model import and registration succeeded; deployment with PAYGO DataZoneStandard was rejected by the service. Custom full-weight inference requires Provisioned SKU.",
+  "not_claimed": [
+    "Provisioned deployment cannot work",
+    "LoRA adapter deployment behavior",
+    "customer production cache or latency numbers"
+  ],
+  "test_date": "2026-06-22"
+}

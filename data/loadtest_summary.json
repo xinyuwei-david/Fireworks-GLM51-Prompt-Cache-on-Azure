@@ -1,0 +1,81 @@
+{
+  "scope": "Sanitized 64-concurrency smoke-test summary for catalog FW-GLM-5.1 on Azure AI Foundry Fireworks PAYGO",
+  "model": "FW-GLM-5.1",
+  "deployment_type": "catalog PAYGO baseline",
+  "final_capacity": {
+    "requests_per_minute": 400,
+    "tokens_per_minute": 400000
+  },
+  "not_claimed": [
+    "production SLA",
+    "server-side TTFT",
+    "customer custom full-weight model performance"
+  ],
+  "rounds": [
+    {
+      "round": "round_1",
+      "concurrency": 64,
+      "max_tokens": 64,
+      "success": 64,
+      "errors": 0,
+      "http_counts": {
+        "200": 64
+      },
+      "wall_sec": 6.6419,
+      "response_latency_sec": {
+        "avg": 4.7264,
+        "p50": 4.7426,
+        "p90": 5.5147,
+        "p95": 5.6835,
+        "p99": 6.6349
+      },
+      "tokens": {
+        "prompt": 8640,
+        "cached": 6180,
+        "completion": 4096,
+        "total": 12736,
+        "cache_ratio": 0.7153
+      },
+      "throughput": {
+        "completion_tps_wall": 616.6951,
+        "requests_per_sec_wall": 9.6359
+      }
+    },
+    {
+      "round": "warm_round_2",
+      "concurrency": 64,
+      "max_tokens": 64,
+      "success": 64,
+      "errors": 0,
+      "http_counts": {
+        "200": 64
+      },
+      "wall_sec": 5.2918,
+      "response_latency_sec": {
+        "avg": 3.8587,
+        "p50": 3.8579,
+        "p90": 4.4875,
+        "p95": 4.5928,
+        "p99": 5.256
+      },
+      "tokens": {
+        "prompt": 8640,
+        "cached": 7704,
+        "completion": 4096,
+        "total": 12736,
+        "cache_ratio": 0.8917
+      },
+      "throughput": {
+        "completion_tps_wall": 774.0254,
+        "requests_per_sec_wall": 12.0941
+      }
+    }
+  ],
+  "interpretation": {
+    "cache_warmup_effect": "token cache ratio improved from 71.53% to 89.17%",
+    "latency_effect": "non-streaming P95 response latency improved from 5.6835s to 4.5928s",
+    "throughput_effect": "completion throughput improved from 616.70 to 774.03 tokens/sec",
+    "rate_limit_effect": "64/64 requests succeeded in both rounds after capacity was raised"
+  },
+  "precision_note": "completion_tps_wall was computed from unrounded wall time during the original run; the rounded wall_sec in this file may produce a slightly different value when re-divided"
+}

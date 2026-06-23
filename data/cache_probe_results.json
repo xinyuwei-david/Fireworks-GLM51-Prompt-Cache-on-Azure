@@ -1,0 +1,93 @@
+{
+  "scope": "Sanitized cache probe results for catalog FW-GLM-5.1 on Azure AI Foundry Fireworks PAYGO",
+  "model": "FW-GLM-5.1",
+  "deployment_type": "catalog PAYGO baseline",
+  "not_claimed": "customer merged full-weight custom model performance",
+  "official_behavior_checked": [
+    "prompt caching is enabled by default",
+    "cache reuse requires exact prefix matches",
+    "session affinity or prompt cache keys can help route requests to cache-owning replicas"
+  ],
+  "cache_matrix_capacity10": [
+    {
+      "scenario": "no_affinity_warm",
+      "http": 200,
+      "prompt_tokens": 105,
+      "cached_tokens": 0,
+      "cache_ratio": 0.0,
+      "elapsed_sec": 1.609
+    },
+    {
+      "scenario": "no_affinity_repeat",
+      "http": 200,
+      "prompt_tokens": 105,
+      "cached_tokens": 104,
+      "cache_ratio": 0.9905,
+      "elapsed_sec": 1.177
+    },
+    {
+      "scenario": "affinity_warm",
+      "http": 200,
+      "prompt_tokens": 105,
+      "cached_tokens": 95,
+      "cache_ratio": 0.9048,
+      "elapsed_sec": 1.678
+    },
+    {
+      "scenario": "affinity_repeat",
+      "http": 200,
+      "prompt_tokens": 105,
+      "cached_tokens": 104,
+      "cache_ratio": 0.9905,
+      "elapsed_sec": 1.139
+    },
+    {
+      "scenario": "prompt_cache_key_warm",
+      "http": 200,
+      "prompt_tokens": 105,
+      "cached_tokens": 0,
+      "cache_ratio": 0.0,
+      "elapsed_sec": 1.645
+    },
+    {
+      "scenario": "prompt_cache_key_repeat",
+      "http": 200,
+      "prompt_tokens": 105,
+      "cached_tokens": 104,
+      "cache_ratio": 0.9905,
+      "elapsed_sec": 0.962
+    },
+    {
+      "scenario": "affinity_prefix_change",
+      "http": 200,
+      "prompt_tokens": 106,
+      "cached_tokens": 5,
+      "cache_ratio": 0.0472,
+      "elapsed_sec": 1.952
+    }
+  ],
+  "suffix_recheck_capacity10": [
+    {
+      "scenario": "same_tail_control",
+      "http": 200,
+      "prompt_tokens": 105,
+      "cached_tokens": 104,
+      "cache_ratio": 0.9905,
+      "elapsed_sec": 1.126
+    },
+    {
+      "scenario": "suffix_changed_recheck",
+      "http": 200,
+      "prompt_tokens": 107,
+      "cached_tokens": 96,
+      "cache_ratio": 0.8972,
+      "elapsed_sec": 1.888
+    }
+  ],
+  "interpretation": {
+    "stable_prefix_repeat": "near-total cache reuse",
+    "prompt_cache_key": "works as a cache routing key in this baseline",
+    "suffix_change": "preserves most cache when the prefix stays stable",
+    "prefix_change": "breaks cache, matching exact-prefix behavior"
+  }
+}
