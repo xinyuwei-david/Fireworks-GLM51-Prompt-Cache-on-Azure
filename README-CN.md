@@ -41,7 +41,19 @@
 
 ---
 
-## Official Product Context
+## Source Context: Microsoft Learn + Fireworks Runtime Docs
+
+Microsoft Learn 是 Fireworks on Foundry 在 Azure 侧的权威入口：
+
+> "Through integration with Fireworks AI, Microsoft Foundry customers can" experiment with open-source models, "import and deploy custom model weights," and "scale up using Provisioned throughput."  
+> Source: Microsoft Learn, Fireworks models on Microsoft Foundry, accessed 2026-06-23: https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/enable-fireworks-models
+
+同一篇 Microsoft Learn 文档说明了 Foundry 里的 catalog deployment 配置项，包括 **Data Zone Standard**、**Global provisioned throughput**，以及 **Tokens per Minute Rate Limit**。它也在 Fireworks catalog 表中列出 `FW-GLM-5.1`；访问时该表里 GLM-5.1 的 supported offers 写的是 PTU。我们在测试订阅里实际创建 catalog `FW-GLM-5.1` 的 `DataZoneStandard` PAYGO deployment 成功。因此，本 repo 的 PAYGO 结果应理解为某个 Azure 订阅中的实测结果，不是对所有订阅和区域的通用可用性承诺。
+
+Microsoft Learn 也记录了 Fireworks on Foundry 的 custom model import 和 deployment 流程。custom deployment 示例使用 `GlobalProvisionedManaged` 和 Provisioned throughput units。这是本 repo 里 custom full-weight 边界结论的 Azure 侧来源。  
+Source: https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/import-custom-models
+
+Fireworks runtime 行为由 Fireworks AI 文档说明。下面关于 cache 的规则来自 Fireworks runtime 文档，不是 Microsoft Learn。
 
 Fireworks 官方文档把 prompt caching 描述为平台能力：
 
@@ -56,8 +68,8 @@ Fireworks 也明确说明匹配规则：
 同一份 guide 还说明 prompt cache 在一个 replica 内生效，并建议使用 `user` 或 `x-session-affinity` 等稳定 routing hint。Chat Completions API reference 还提供 `prompt_cache_key` 和 `prompt_cache_isolation_key` 字段。  
 Source: https://docs.fireworks.ai/api-reference/post-chatcompletions
 
-Azure AI Foundry Fireworks custom model 文档里的 custom model deployment 示例使用 Provisioned deployment。我们在 live test 中尝试 full-weight Fireworks custom PAYGO deployment，服务端返回 Provisioned-only 错误。  
-Source: https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/import-custom-models
+Fireworks 自己的 Microsoft Foundry integration 页面也把部署模式拆成 PayGo、PTU 和 Custom Models。该页面把 PayGo/Data Zone Standard 定位为 prototyping 和低流量 workload，把 PTU 定位为稳定生产流量，把 Custom Models 归到 PTU pricing。  
+Source: https://docs.fireworks.ai/ecosystem/integrations/azure-foundry
 
 ---
 
@@ -260,7 +272,9 @@ python scripts/loadtest_fireworks.py \
 |---|---|
 | Fireworks prompt caching | https://docs.fireworks.ai/guides/prompt-caching |
 | Fireworks Chat Completions API | https://docs.fireworks.ai/api-reference/post-chatcompletions |
+| Microsoft Learn: Fireworks models on Foundry | https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/enable-fireworks-models |
 | Fireworks serverless overview | https://docs.fireworks.ai/serverless/overview |
+| Fireworks Microsoft Foundry integration | https://docs.fireworks.ai/ecosystem/integrations/azure-foundry |
 | Fireworks rollout/session affinity notes | https://docs.fireworks.ai/guides/rollout-inference |
 | Azure AI Foundry Fireworks custom model import | https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/import-custom-models |
 

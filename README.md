@@ -41,7 +41,19 @@ This repo captures a controlled cache and concurrency smoke test on **catalog FW
 
 ---
 
-## Official Product Context
+## Source Context: Microsoft Learn + Fireworks Runtime Docs
+
+Microsoft Learn is the Azure-side authority for the Fireworks on Foundry integration:
+
+> "Through integration with Fireworks AI, Microsoft Foundry customers can" experiment with open-source models, "import and deploy custom model weights," and "scale up using Provisioned throughput."  
+> Source: Microsoft Learn, Fireworks models on Microsoft Foundry, accessed 2026-06-23: https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/enable-fireworks-models
+
+The same Microsoft Learn page describes catalog deployment configuration in Foundry, including **Data Zone Standard** and **Global provisioned throughput** deployment types, plus a **Tokens per Minute Rate Limit** setting. It also lists `FW-GLM-5.1` in the Fireworks catalog table; at the time of access, that table lists GLM-5.1 supported offers as PTU. In the tested Azure subscription, catalog `FW-GLM-5.1` was also accepted as a `DataZoneStandard` PAYGO deployment. Treat the PAYGO result in this repo as an observed test result in one Azure subscription, not as a blanket availability promise.
+
+Microsoft Learn also documents custom model import and deployment through Fireworks on Foundry. The custom deployment examples use `GlobalProvisionedManaged` and Provisioned throughput units. That is the Azure-side context for the custom full-weight boundary in this repo.  
+Source: https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/import-custom-models
+
+Fireworks runtime behavior is documented by Fireworks AI. The cache behavior below comes from Fireworks runtime documentation, not Microsoft Learn.
 
 Fireworks documents prompt caching as a platform feature:
 
@@ -56,8 +68,8 @@ Fireworks also documents the core matching rule:
 For routing, the same guide states that prompt caching works within one replica and recommends stable routing hints such as `user` or `x-session-affinity`. The Chat Completions API reference also exposes `prompt_cache_key` and `prompt_cache_isolation_key` fields.  
 Source: https://docs.fireworks.ai/api-reference/post-chatcompletions
 
-Azure AI Foundry Fireworks custom model documentation uses Provisioned deployment examples for imported custom models. In our live test, a full-weight Fireworks custom deployment with PAYGO returned a Provisioned-only error.  
-Source: https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/import-custom-models
+Fireworks' own Microsoft Foundry integration page also describes three deployment modes: PayGo, PTU, and Custom Models. It positions PayGo/Data Zone Standard for prototyping, PTU for production workloads with consistent traffic, and Custom Models under PTU pricing.  
+Source: https://docs.fireworks.ai/ecosystem/integrations/azure-foundry
 
 ---
 
@@ -260,7 +272,9 @@ Raw endpoint names, subscription IDs, resource groups, request IDs, and credenti
 |---|---|
 | Fireworks prompt caching | https://docs.fireworks.ai/guides/prompt-caching |
 | Fireworks Chat Completions API | https://docs.fireworks.ai/api-reference/post-chatcompletions |
+| Microsoft Learn: Fireworks models on Foundry | https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/enable-fireworks-models |
 | Fireworks serverless overview | https://docs.fireworks.ai/serverless/overview |
+| Fireworks Microsoft Foundry integration | https://docs.fireworks.ai/ecosystem/integrations/azure-foundry |
 | Fireworks rollout/session affinity notes | https://docs.fireworks.ai/guides/rollout-inference |
 | Azure AI Foundry Fireworks custom model import | https://learn.microsoft.com/en-us/azure/foundry/how-to/fireworks/import-custom-models |
 
