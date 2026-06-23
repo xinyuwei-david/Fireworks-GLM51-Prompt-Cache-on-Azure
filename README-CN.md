@@ -107,6 +107,21 @@ Catalog 线是 control baseline。它只验证 Fireworks runtime cache 行为，
 
 实验只隔离 prompt-cache 行为，不把 custom-model inference 或 PTU capacity 混进来。
 
+### Prompt Cache Mechanics
+
+Fireworks 公开 runtime 文档**没有**给出 GLM-5.1 专属的 prompt cache 最小 token 触发阈值。它描述的是 prefix-based 机制，而不是 threshold-based 机制：
+
+| 机制 | Fireworks 文档说明 | 本 repo 实测 |
+|---|---|---|
+| Cache match rule | exact prompt prefix match | 105-token prompt 重复请求时缓存 104 tokens |
+| Reuse granularity | Fireworks 会寻找已经在 cache 里的 longest prefix，剩余 suffix 正常处理 | 只改 suffix 仍缓存 96/107 tokens |
+| Prefix sensitivity | 开头发生变化会让后续 cache chain 失效 | 改 prefix 后只缓存 5/106 tokens |
+| Routing locality | prompt cache 在一个 replica 内生效；稳定 routing hint 能提升复用 | `x-session-affinity` repeat 缓存 104/105 tokens |
+| Request-body routing key | `prompt_cache_key` 会把请求路由到同一 backend，优先级高于 `user` | `prompt_cache_key` repeat 缓存 104/105 tokens |
+| Cache lifetime | cached prompts 通常至少保留数分钟，并可能在不同模型/负载/deployment 配置下保留数小时 | 同 session 几分钟后重测缓存 87/88 tokens |
+
+所以实践规则不是“相同 tokens 超过 N 个才触发 cache”。更准确的说法是：尽量保持最长 prefix 完全一致，让同一 user/session 稳定路由，并把动态内容放在 prompt 尾部。如果某个模型或 deployment shape 内部存在最小 token 阈值，Fireworks 和 Microsoft Learn 的公开文档里没有写出来。
+
 ### Cache Probe Matrix
 
 | Case | 测什么变量 | 预期信号 |

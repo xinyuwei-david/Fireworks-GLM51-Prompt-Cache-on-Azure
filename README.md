@@ -107,6 +107,21 @@ The catalog track is a control baseline. It tests Fireworks runtime cache behavi
 
 The probes isolate prompt-cache behavior instead of mixing it with custom-model inference or PTU capacity.
 
+### Prompt Cache Mechanics
+
+Fireworks public runtime documentation does **not** publish a GLM-5.1-specific minimum token threshold for prompt-cache activation. The documented mechanism is prefix-based rather than threshold-based:
+
+| Mechanism | Fireworks documentation | What this repo observed |
+|---|---|---|
+| Cache match rule | Exact prompt prefix match | Repeating a 105-token prompt cached 104 tokens |
+| Reuse granularity | Fireworks finds the longest cached prefix and processes the remaining suffix normally | Changing only the suffix still cached 96/107 tokens |
+| Prefix sensitivity | A change at the beginning invalidates the cache chain after that token | Changing the prefix dropped cache to 5/106 tokens |
+| Routing locality | Prompt caching works within one replica; session routing hints improve reuse | `x-session-affinity` repeat cached 104/105 tokens |
+| Request-body routing key | `prompt_cache_key` routes requests to the same backend and takes priority over `user` | `prompt_cache_key` repeat cached 104/105 tokens |
+| Cache lifetime | Cached prompts usually stay for at least several minutes and can last hours depending on model/load/deployment | A same-session recheck a few minutes later cached 87/88 tokens |
+
+So the practical rule is not "cache begins after N same tokens". It is: keep the longest possible prefix byte/token-identical, route the same user/session consistently, and place dynamic content at the end of the prompt. If a minimum-token threshold exists internally for a specific model or deployment shape, it is not documented publicly in the Fireworks or Microsoft Learn pages reviewed for this repo.
+
 ### Cache Probe Matrix
 
 | Case | Variable under test | Expected signal |
